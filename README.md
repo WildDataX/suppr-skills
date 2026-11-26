@@ -1,225 +1,107 @@
-# 超能文献（Suppr）Skills 使用指南
+# 超能文献（Suppr）Agent Skills 使用指南
 
-超能文献 Skills 是一套 Claude Code 技能插件，让你可以在 Claude Code 中直接调用超能文献的 **文档翻译** 和 **学术文献检索** API。
+超能文献 Skills（`suppr-skills`）基于开放的 `SKILL.md` 规范构建，让你可以在 **Claude Code、Codex、Cursor、Antigravity** 等主流 AI 编程与科研 Agent 中直接调用 [超能文献（Suppr）](https://suppr.wilddata.cn) 的 **保版式文档翻译** 与 **PubMed 学术文献语义检索** API。
 
-## 安装
+> 如果你的客户端优先使用 MCP 协议（如 Claude Desktop、Cherry Studio、Windsurf），也可以直接使用官方 MCP 服务 [`suppr-mcp`](https://github.com/WildDataX/suppr-mcp)（`npx -y suppr-mcp`）。
 
-在 Claude Code 中执行以下命令：
+---
+
+## 安装方式
+
+### 方式一：Claude Code 插件市场安装
+
+在 Claude Code 中依次执行：
 
 ```bash
-# 从 Marketplace 添加插件源
+# 添加插件源
 /plugin marketplace add WildDataX/suppr-skills
 
 # 安装插件
 /plugin install suppr-skills@WildDataX-suppr-skills
 ```
 
-安装完成后，插件会自动放置在 `.claude/skills/suppr-skills/` 目录下：
+### 方式二：通用 Agent Skills 目录安装（Codex / Cursor / Antigravity 等）
 
-```
-.claude/skills/suppr-skills/
-├── .claude-plugin/
-│   ├── marketplace.json
-│   └── plugin.json
-└── skills/
-    ├── suppr-translate/SKILL.md
-    └── suppr-search-articles/SKILL.md
+将本仓库中的 `skills/suppr-translate` 与 `skills/suppr-search-articles` 复制或软链接到对应 Agent 的技能目录即可自动发现：
+
+```bash
+git clone https://github.com/WildDataX/suppr-skills.git
+mkdir -p ~/.agents/skills
+cp -R suppr-skills/skills/suppr-translate suppr-skills/skills/suppr-search-articles ~/.agents/skills/
 ```
 
-## 前置条件
-
-你需要一个超能文献 API Key。前往 [超能文献](https://suppr.wilddata.cn) 注册并获取。
-
-## 技能一览
-
-| 技能名称 | 触发命令 | 功能 |
-|----------|----------|------|
-| `suppr-translate` | `/suppr-translate` | 文档翻译（Word、Excel、PPT、PDF、TXT、HTML） |
-| `suppr-search-articles` | `/suppr-search-articles` | 学术文献语义检索（基于 PubMed） |
+（也可按客户端习惯放入项目级 `.claude/skills/`、`.agents/skills/` 或用户级 `~/.claude/skills/`、`~/.codex/skills/`、`~/.gemini/antigravity/skills/`。）
 
 ---
 
-## 文档翻译（suppr-translate）
+## 前置准备：配置 API Key
 
-### 何时触发
-
-当你在 Claude Code 中提到以下意图时，该技能会自动激活：
-
-- 翻译一份文档
-- 查询翻译任务状态
-- 管理翻译任务（查看列表、停止任务）
-
-### 使用示例
-
-#### 翻译一份英文 PDF 为中文
-
-在 Claude Code 中直接说：
-
-```
-请帮我把这份 PDF 翻译成中文：https://example.com/paper.pdf
-```
-
-或者使用命令调用：
-
-```
-/suppr-translate
-```
-
-Claude 会自动调用超能文献 API，完成以下流程：
-
-1. **创建翻译任务** — 提交文档（支持文件上传或 URL）
-2. **轮询任务状态** — 等待翻译完成
-3. **返回翻译结果** — 提供译文下载链接
-
-### 支持的文件格式
-
-| 格式 | 扩展名 |
-|------|--------|
-| Word | .docx |
-| Excel | .xlsx |
-| PowerPoint | .pptx |
-| PDF | .pdf |
-| 纯文本 | .txt |
-| 网页 | .html |
-
-**最大文件大小：**
-
-| 用户类型 | 文件大小限制 |
-|----------|-------------|
-| 会员用户 | 100MB |
-| 非会员用户 | 5MB |
-
-### 支持的语言
-
-| 代码 | 语言 |
-|------|------|
-| `auto` | 自动检测（仅源语言） |
-| `en` | 英语 |
-| `zh-cn` | 简体中文 |
-| `zh-tw` | 繁体中文 |
-| `ja` | 日语 |
-| `ko` | 韩语 |
-| `es` | 西班牙语 |
-| `fr` | 法语 |
-| `pt` | 葡萄牙语 |
-| `ru` | 俄语 |
-| `de` | 德语 |
-| `pl` | 波兰语 |
-| `it` | 意大利语 |
-
-### 更多用法
-
-```
-帮我把 ./report.docx 翻译成日语
-```
-
-```
-查一下翻译任务 02a6c6d1-3f70-4a5a-80bc-971d53a37bb1 的状态
-```
-
-```
-列出我最近的翻译任务
-```
-
-```
-停止翻译任务 02a6c6d1-3f70-4a5a-80bc-971d53a37bb1
-```
-
----
-
-## 学术文献检索（suppr-search-articles）
-
-### 何时触发
-
-当你在 Claude Code 中提到以下意图时，该技能会自动激活：
-
-- 检索学术论文或文献
-- 搜索 PubMed 数据库
-- 查找特定主题的研究资料
-- 获取论文的 DOI、PMID、影响因子等元数据
-
-### 使用示例
-
-#### 搜索特定主题的文献
-
-在 Claude Code 中直接说：
-
-```
-帮我搜索关于 CRISPR 基因编辑治疗的最新论文
-```
-
-或者使用命令调用：
-
-```
-/suppr-search-articles
-```
-
-Claude 会调用超能文献的语义检索 API，返回结构化的文献结果。
-
-### 常见查询场景
-
-#### 快速概览 — 获取标题和摘要
-
-```
-搜索糖尿病最新研究进展，返回前 10 篇
-```
-
-#### 获取引用信息
-
-```
-搜索 "machine learning drug discovery" 的论文，我需要 DOI、作者和期刊信息用于引用
-```
-
-#### 获取完整元数据
-
-```
-查找阿尔茨海默病早期诊断生物标志物的相关文献，包含影响因子和被引次数
-```
-
-### 可返回的文献字段
-
-| 字段 | 说明 |
-|------|------|
-| `title` | 论文标题 |
-| `abstract` | 论文摘要 |
-| `doi` | 数字对象标识符 |
-| `pmid` | PubMed ID |
-| `pmcid` | PubMed Central ID |
-| `pub_year` | 出版年份 |
-| `publication` | 期刊名称 |
-| `impact_factor` | 影响因子 |
-| `cited_by_num` | 被引用次数 |
-| `authors` | 作者列表（含姓名、机构） |
-| `link` | 论文链接 |
-| `snippet` | 内容片段 |
-
-完整字段列表请参考 [SKILL.md](skills/suppr-search-articles/SKILL.md)。
-
-### 注意事项
-
-- 每次请求最多返回 100 条结果（通过 `topk` 控制）
-- 支持自然语言查询，中英文均可
-- `auto_select` 模式下 AI 会自动筛选最相关的结果
-- 速率限制：60 次/分钟
-
----
-
-## API 认证
-
-所有 API 请求需要在 HTTP Header 中携带 API Key：
-
-```
-Authorization: Bearer <your_api_key>
-```
-
-你可以通过环境变量设置：
+1. 前往 [超能文献 API 密钥管理页](https://suppr.wilddata.cn/api-keys) 注册并创建 API Key。
+2. 在运行环境中设置环境变量：
 
 ```bash
 export SUPPR_API_KEY="your_api_key_here"
 ```
 
+---
+
+## 技能一览
+
+| 技能名称 | 触发命令 | 核心能力 |
+| --- | --- | --- |
+| `suppr-translate` | `/suppr-translate` | 多格式保版式文档翻译（PDF 含扫描件 OCR、DOCX、XLSX、PPTX、TXT、HTML），支持数学公式优化、全文专名一致性、进度轮询与取消退费 |
+| `suppr-search-articles` | `/suppr-search-articles` | 基于 PubMed 的中英文自然语言学术文献语义检索，返回 DOI、PMID、摘要、影响因子、被引次数等真实溯源元数据 |
+
+---
+
+## 1. 文档翻译（`suppr-translate`）
+
+### 支持格式与文件上限
+
+- **支持格式**：PDF（`.pdf`，含无文字层扫描版 PDF 自动 OCR 识别翻译）、Word（`.docx`）、Excel（`.xlsx`）、PowerPoint（`.pptx`）、纯文本（`.txt`）、网页（`.html`）。
+- **单文件上限**：开放 API 与会员用户最高支持 **300MB**（网页端免费用户上限为 5MB）。
+- **特色开关**：
+  - `optimize_math_formula`：针对有文字层的学术 PDF 优化数学与化学公式排版（无页数上限；扫描版 PDF 自动忽略且不收费）。
+  - `keep_entity_consistency`：尽量统一全文专业术语与专有名词译法。
+  - **预检与退费保护**：不含可翻译文字的文件在扣费前直接拒绝（业务码 `9331`）；中途调用 `stop` 停止或任务异常时预扣积分自动退回。
+- **支持语种**：默认覆盖中、英、日、韩、法、德、西、俄、葡、意、波兰语等常用语种，服务端扩展目录启用后支持最高 **152 种文档语言**（`auto` 自动检测源语言）。
+
+### 对话示例
+
+```text
+请帮我把 ./paper.pdf 翻译成简体中文，开启数学公式优化和全文专名一致性
+```
+
+```text
+查一下翻译任务 02a6c6d1-3f70-4a5a-80bc-971d53a37bb1 的进度，完成后把下载链接给我
+```
+
+```text
+停止翻译任务 02a6c6d1-3f70-4a5a-80bc-971d53a37bb1
+```
+
+---
+
+## 2. 学术文献检索（`suppr-search-articles`）
+
+### 核心特点
+
+- 支持直接用**中文或英文自然语言**描述临床问题或跨学科研究方向，无需手写布尔表达式。
+- 单次请求最多返回 `100` 篇文献（`topk` 默认 `20`），支持 `auto_select` 智能筛选高相关文献。
+- 按需指定 `return_doc_keys` 获取 `title`、`abstract`、`doi`、`pmid`、`pmcid`、`publication`、`pub_year`、`impact_factor`、`cited_by_num`、`authors`、`link` 等结构化字段。
+
+### 对话示例
+
+```text
+帮我检索近三年 GLP-1 受体激动剂在心衰患者中的临床试验论文，返回标题、DOI、PMID、期刊、年份和影响因子
+```
+
+---
+
 ## 相关链接
 
 - [超能文献官网](https://suppr.wilddata.cn)
-- [API 文档](https://openapi.suppr.wilddata.cn/introduction.html)
-- 联系方式：IT@wilddata.cn
+- [开放 API 文档](https://openapi.suppr.wilddata.cn/introduction.html)
+- [官方 MCP 服务（suppr-mcp）](https://github.com/WildDataX/suppr-mcp)
+- [官方 Zotero 插件（suppr-zotero-plugin）](https://github.com/WildDataX/suppr-zotero-plugin)
+- 技术支持：`IT@wilddata.cn`

@@ -1,130 +1,65 @@
 ---
 name: suppr-search-articles
-description: 超能文献（Suppr）学术文献检索 API。当用户需要检索学术论文、查找 PubMed 文献、搜索研究资料时激活。
+description: 超能文献（Suppr）学术文献检索 API。当用户需要用中文或英文自然语言检索学术论文、查找 PubMed 文献、核查真实参考文献或获取 DOI/PMID/影响因子等元数据时激活。
 ---
 
-# 超能文献学术文献检索 API
+# 超能文献（Suppr）学术文献检索 API
 
-超能文献（Suppr）提供基于 PubMed 的 AI 语义文献检索服务，支持自然语言查询和丰富的文献元数据返回。
+超能文献（Suppr）提供基于 PubMed 的 AI 语义文献检索服务，支持直接用中文或英文自然语言提问，无需手写复杂的布尔检索式或 MeSH 词表，返回可溯源的真实文献元数据。
 
 - **API 基础地址**：`https://api.suppr.wilddata.cn`
-- **API 文档**：https://openapi.suppr.wilddata.cn/introduction.html
-- **认证方式**：`Authorization: Bearer <your_api_key>`
+- **开放 API 文档**：https://openapi.suppr.wilddata.cn/introduction.html
+- **密钥管理地址**：https://suppr.wilddata.cn/api-keys
+- **认证请求头**：`Authorization: Bearer <your_api_key>`（优先读取环境变量 `SUPPR_API_KEY`）
 
 ## 何时激活
 
-- 用户需要检索学术论文或文献
-- 用户需要搜索 PubMed 数据库
-- 用户需要查找特定主题的研究资料
-- 用户需要获取论文的 DOI、PMID、影响因子等元数据
+- 用户需要按研究问题检索生物医学或跨学科学术论文
+- 用户希望用中文直接搜索 PubMed 文献
+- 用户需要获取真实存在的论文标题、摘要、DOI、PMID、影响因子、被引次数与作者单位，避免大模型编造参考文献
 
 ## API 端点
 
 ### 语义文献检索
 
-```
+```http
 POST https://api.suppr.wilddata.cn/v1/docs/semantic_search
 Content-Type: application/json
 Authorization: Bearer <your_api_key>
 ```
 
-**请求体参数：**
-
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
-|------|------|------|--------|------|
-| query | String | 是 | - | 自然语言查询字符串 |
-| topk | Integer | 否 | 20 | 最大返回结果数量，范围 1-100 |
-| return_doc_keys | String[] | 否 | [] | 指定返回的文献字段列表 |
-| auto_select | Boolean | 否 | true | 是否由 AI 自动选择最优结果 |
+| --- | --- | --- | --- | --- |
+| `query` | String | 是 | - | 中文或英文自然语言检索问题 |
+| `topk` | Integer | 否 | `20` | 最大返回条数，范围 `1`–`100` |
+| `return_doc_keys` | String[] | 否 | `[]` | 按需指定返回的文献字段列表（建议显式传入所需字段以节省上下文） |
+| `auto_select` | Boolean | 否 | `true` | 是否由 AI 自动筛选与问题相关性更高的文献 |
 
-## return_doc_keys 完整字段列表
+## `return_doc_keys` 支持字段一览
 
-| 字段 | 说明 |
-|------|------|
-| title | 标题 |
-| link | 链接 |
-| snippet | 检索条目内容片段/摘要 |
-| datetime | 时间 |
-| abstract | 论文摘要 |
-| doi | 数字对象标识符 DOI |
-| elocation_doi | 电子定位符 DOI |
-| pii | 出版商项目标识符 PII |
-| elocation_pii | 电子定位符 PII |
-| cited_by_num | 被引用次数 |
-| pub_year | 出版年份 |
-| pub_season | 出版季 |
-| pub_month | 出版月份 |
-| pub_day | 出版日 |
-| issue_pub_year | 出版时间（期刊印刷版） |
-| issue_pub_season | 出版季（期刊印刷版） |
-| issue_pub_month | 出版月份（期刊印刷版） |
-| issue_pub_day | 出版日（期刊印刷版） |
-| article_pub_year | 出版年份（电子版） |
-| article_pub_season | 出版季（电子版） |
-| article_pub_month | 出版月份（电子版） |
-| article_pub_day | 出版日（电子版） |
-| publication | 出版物 |
-| publication_abbr | 出版物缩写 |
-| publication_nlm_id | 出版物 NLM ID |
-| p_issn | 纸质版 ISSN |
-| e_issn | 电子版 ISSN |
-| l_issn | 链接 ISSN |
-| impact_factor | 影响因子 |
-| publisher | 出版商 |
-| publisher_abbr | 出版商（缩写） |
-| publisher_location | 出版机构所在地 |
-| pub_source_str | 出版源 |
-| language | 语言（title/abstract/snippet） |
-| pub_language | 原出版语言 |
-| i18n_infos | 国际化信息 |
-| figure_ids | 图片 ID 列表 |
-| figure_urls | 图片 URL 列表 |
-| table_ids | 表格 ID 列表 |
-| pmid | PubMed ID |
-| pmcid | PubMed Central ID |
-| pub_volume | 卷 |
-| pub_issue | 期 |
-| pub_page | 页码 |
-| pub_start_page | 起始页码 |
-| pub_end_page | 结束页码 |
-| pub_model | 出版模式 |
+| 分类 | 可选字段 |
+| --- | --- |
+| 核心内容 | `title`（标题）、`abstract`（摘要）、`snippet`（命中片段）、`link`（PubMed 链接） |
+| 唯一标识符 | `doi`、`pmid`、`pmcid`、`pii`、`elocation_doi`、`elocation_pii` |
+| 期刊与影响力 | `publication`（期刊全称）、`publication_abbr`（期刊缩写）、`publication_nlm_id`、`impact_factor`（影响因子）、`cited_by_num`（被引次数）、`publisher`、`publisher_abbr`、`publisher_location`、`p_issn`、`e_issn`、`l_issn` |
+| 发表时间与卷期 | `pub_year`、`pub_month`、`pub_day`、`pub_season`、`article_pub_year`、`article_pub_month`、`article_pub_day`、`issue_pub_year`、`issue_pub_month`、`issue_pub_day`、`datetime`、`pub_volume`、`pub_issue`、`pub_page`、`pub_start_page`、`pub_end_page`、`pub_model`、`pub_source_str` |
+| 作者、语言与图表 | `authors`（姓名与机构）、`language`、`pub_language`、`i18n_infos`、`figure_ids`、`figure_urls`、`table_ids` |
 
-## 常用字段组合
+## 推荐调用范式
 
-### 快速概览
-
-```json
-{
-  "query": "糖尿病最新研究进展",
-  "topk": 10,
-  "return_doc_keys": ["title", "abstract", "pub_year"],
-  "auto_select": true
-}
+```bash
+curl -sS -X POST https://api.suppr.wilddata.cn/v1/docs/semantic_search \
+  -H "Authorization: Bearer $SUPPR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "阿尔茨海默病血液生物标志物早期诊断临床研究",
+    "topk": 10,
+    "return_doc_keys": ["title", "abstract", "doi", "pmid", "publication", "pub_year", "impact_factor", "cited_by_num", "authors", "link"],
+    "auto_select": true
+  }'
 ```
 
-### 引用格式
-
-```json
-{
-  "query": "CRISPR gene editing therapy",
-  "topk": 20,
-  "return_doc_keys": ["title", "doi", "pmid", "authors", "publication", "pub_year", "pub_volume", "pub_issue", "pub_page"],
-  "auto_select": true
-}
-```
-
-### 完整元数据
-
-```json
-{
-  "query": "machine learning drug discovery",
-  "topk": 5,
-  "return_doc_keys": ["title", "abstract", "doi", "pmid", "pmcid", "impact_factor", "authors", "pub_year", "publication", "cited_by_num"],
-  "auto_select": true
-}
-```
-
-## 响应格式
+## 响应格式与引用纪律
 
 ```json
 {
@@ -137,15 +72,7 @@ Authorization: Bearer <your_api_key>
           "abstract": "论文摘要...",
           "doi": "10.1007/xxxxx",
           "pmid": "35397038",
-          "authors": [
-            {
-              "fore_name": "名",
-              "last_name": "姓",
-              "affiliations": [
-                { "name": "所属机构" }
-              ]
-            }
-          ],
+          "link": "https://pubmed.ncbi.nlm.nih.gov/35397038",
           "publication": "期刊名称",
           "pub_year": 2024,
           "impact_factor": 5.2
@@ -159,25 +86,6 @@ Authorization: Bearer <your_api_key>
 }
 ```
 
-`code` 为 0 表示成功，非 0 表示错误。
-
-## 使用示例
-
-```bash
-curl -X POST https://api.suppr.wilddata.cn/v1/docs/semantic_search \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "query": "阿尔茨海默病早期诊断生物标志物",
-    "topk": 10,
-    "return_doc_keys": ["title", "abstract", "doi", "pmid", "pub_year", "impact_factor"],
-    "auto_select": true
-  }'
-```
-
-## 注意事项
-
-- `topk` 为期望返回的最大数量，实际返回可能少于该值（取决于检索结果）
-- 不指定 `return_doc_keys` 时返回默认字段集
-- `auto_select` 为 `true` 时，AI 会自动筛选与查询最相关的结果
-- 速率限制：60 次/分钟
+- `code` 为 `0` 表示成功；非 `0` 时查看 `msg`。
+- 整理综述或回复用户时，仅引用 `search_items[].doc` 中实际返回的 `title`、`doi`、`pmid` 与 `link`，并在正式学术投稿场景提示核对原始文献全文。
+- 接口速率限制：60 次/分钟。
