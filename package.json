@@ -1,6 +1,6 @@
 {
   "name": "suppr-skills",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "超能文献（Suppr）AI 文档翻译与学术文献检索技能集 - Agent Skills for document translation and academic literature search powered by Suppr API",
   "license": "MIT",
   "author": {

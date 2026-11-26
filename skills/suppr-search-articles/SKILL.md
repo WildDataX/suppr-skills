@@ -8,7 +8,7 @@ description: 超能文献（Suppr）学术文献检索 API。当用户需要用�
 超能文献（Suppr）提供基于 PubMed 的 AI 语义文献检索服务，支持直接用中文或英文自然语言提问，无需手写复杂的布尔检索式或 MeSH 词表，返回可溯源的真实文献元数据。
 
 - **API 基础地址**：`https://api.suppr.wilddata.cn`
-- **开放 API 文档**：https://openapi.suppr.wilddata.cn/introduction.html
+- **开发者与 API 文档**：https://suppr.wilddata.cn/developers
 - **密钥管理地址**：https://suppr.wilddata.cn/api-keys
 - **认证请求头**：`Authorization: Bearer <your_api_key>`（优先读取环境变量 `SUPPR_API_KEY`）
 
@@ -34,6 +34,7 @@ Authorization: Bearer <your_api_key>
 | `topk` | Integer | 否 | `20` | 最大返回条数，范围 `1`–`100` |
 | `return_doc_keys` | String[] | 否 | `[]` | 按需指定返回的文献字段列表（建议显式传入所需字段以节省上下文） |
 | `auto_select` | Boolean | 否 | `true` | 是否由 AI 自动筛选与问题相关性更高的文献 |
+| `search_mode` | String | 否 | `"basic"` | 检索模式：`"basic"`（标准语义检索，默认）或 `"deep"`（多轮深度检索，适合复杂临床问题与跨学科综述） |
 
 ## `return_doc_keys` 支持字段一览
 
@@ -54,6 +55,7 @@ curl -sS -X POST https://api.suppr.wilddata.cn/v1/docs/semantic_search \
   -d '{
     "query": "阿尔茨海默病血液生物标志物早期诊断临床研究",
     "topk": 10,
+    "search_mode": "basic",
     "return_doc_keys": ["title", "abstract", "doi", "pmid", "publication", "pub_year", "impact_factor", "cited_by_num", "authors", "link"],
     "auto_select": true
   }'

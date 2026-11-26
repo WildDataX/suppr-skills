@@ -8,7 +8,7 @@ description: 超能文献（Suppr）文档翻译 API。当用户需要翻译文�
 超能文献（Suppr）提供 AI 驱动的专业保版式文档翻译服务，支持 PDF（含无文字层扫描版 PDF 自动 OCR 翻译）、Word（`.docx`）、Excel（`.xlsx`）、PowerPoint（`.pptx`）、TXT、HTML 等格式。
 
 - **API 基础地址**：`https://api.suppr.wilddata.cn`
-- **开放 API 文档**：https://openapi.suppr.wilddata.cn/introduction.html
+- **开发者与 API 文档**：https://suppr.wilddata.cn/developers
 - **密钥管理地址**：https://suppr.wilddata.cn/api-keys
 - **认证请求头**：`Authorization: Bearer <your_api_key>`（优先读取环境变量 `SUPPR_API_KEY`，严禁将用户密钥硬编码写入代码或输出到公开日志）
 
@@ -93,7 +93,7 @@ Authorization: Bearer <your_api_key>
 
 ## 语言代码
 
-代码按字符串透传，默认支持 12 种常用语言，服务端扩展语言目录启用后最高支持 **152 种文档语言**（完整目录以 [开放 API 文档](https://openapi.suppr.wilddata.cn/introduction.html) 与服务端配置为准）。
+代码按字符串透传，默认支持 12 种常用语言，服务端扩展语言目录启用后最高支持 **152 种文档语言**（完整可搜索语言表见 [开发者与 API 文档](https://suppr.wilddata.cn/developers#languages)）。
 
 - `auto` 仅可作为 `from_lang`；`to_lang` 必须显式指定。
 - 多文字变体语言必须保留完整后缀，不可截断：例如塞尔维亚语 `sr-latn`（拉丁字母）/ `sr-cyrl`（西里尔字母），土库曼语 `tk-latn` / `tk-cyrl`，藏语 `bo`。

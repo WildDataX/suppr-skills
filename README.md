@@ -88,6 +88,7 @@ export SUPPR_API_KEY="your_api_key_here"
 
 - 支持直接用**中文或英文自然语言**描述临床问题或跨学科研究方向，无需手写布尔表达式。
 - 单次请求最多返回 `100` 篇文献（`topk` 默认 `20`），支持 `auto_select` 智能筛选高相关文献。
+- 支持 `search_mode` 切换 `"basic"`（标准语义检索，默认）与 `"deep"`（多轮深度检索，适合复杂临床机制与综述课题）。
 - 按需指定 `return_doc_keys` 获取 `title`、`abstract`、`doi`、`pmid`、`pmcid`、`publication`、`pub_year`、`impact_factor`、`cited_by_num`、`authors`、`link` 等结构化字段。
 
 ### 对话示例
@@ -101,7 +102,7 @@ export SUPPR_API_KEY="your_api_key_here"
 ## 相关链接
 
 - [超能文献官网](https://suppr.wilddata.cn)
-- [开放 API 文档](https://openapi.suppr.wilddata.cn/introduction.html)
+- [开发者与 API 文档中心](https://suppr.wilddata.cn/developers)
 - [官方 MCP 服务（suppr-mcp）](https://github.com/WildDataX/suppr-mcp)
 - [官方 Zotero 插件（suppr-zotero-plugin）](https://github.com/WildDataX/suppr-zotero-plugin)
 - 技术支持：`IT@wilddata.cn`
