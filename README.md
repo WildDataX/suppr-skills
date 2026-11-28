@@ -1,108 +1,122 @@
-# 超能文献（Suppr）Agent Skills 使用指南
+# suppr-skills
 
-超能文献 Skills（`suppr-skills`）基于开放的 `SKILL.md` 规范构建，让你可以在 **Claude Code、Codex、Cursor、Antigravity** 等主流 AI 编程与科研 Agent 中直接调用 [超能文献（Suppr）](https://suppr.wilddata.cn) 的 **保版式文档翻译** 与 **PubMed 学术文献语义检索** API。
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](License)
+[![Agent Skills](https://img.shields.io/badge/Agent_Skills-open_standard-6E56CF.svg)](https://agentskills.io)
 
-> 如果你的客户端优先使用 MCP 协议（如 Claude Desktop、Cherry Studio、Windsurf），也可以直接使用官方 MCP 服务 [`suppr-mcp`](https://github.com/WildDataX/suppr-mcp)（`npx -y suppr-mcp`）。
+**简体中文** · [English](readme/README.en.md)
 
----
+[官网](https://suppr.wilddata.cn) · [定价](https://suppr.wilddata.cn/pricing/api-credits) · [接口文档](https://suppr.wilddata.cn/developers) · [API 密钥](https://suppr.wilddata.cn/api-keys)
 
-## 安装方式
+> **关键词：** 中文搜 PubMed、学术文献检索、文献语义搜索、真实参考文献核验、PMID、DOI、影响因子、SCI 论文翻译、PDF 翻译保留排版、扫描版 PDF 翻译、数学公式翻译、Word 翻译、PPT 翻译、Excel 翻译、agent skill、claude code skill、codex skill、cursor skill
 
-### 方式一：Claude Code 插件市场安装
+**自然语言搜真实 PubMed，整份翻译文档版式不变。** 这是 [超能文献（Suppr）](https://suppr.wilddata.cn) 的 [Agent Skills](https://agentskills.io) 技能包：无需安装任何第三方依赖，按需激活即可在编码与科研 Agent 中用中英文自然语言检索真实可溯源的 PubMed 文献（返回标题、摘要、PMID、DOI、期刊与影响因子），并整份翻译 PDF（含无文字层扫描件自动 OCR）、DOCX、PPTX、XLSX、HTML、TXT，双栏版式、表格、图片与数学公式均保留在原位。可用于 Claude Code、Codex、Cursor、Antigravity、CodeBuddy / WorkBuddy 等所有支持 `SKILL.md` 规范的客户端。
 
-在 Claude Code 中依次执行：
+## 试试这样说
+
+- “帮我检索近三年 GLP-1 受体激动剂治疗射血分数保留型心衰（HFpEF）的临床试验，返回标题、PMID、DOI、期刊、年份和影响因子。”
+- “用深度模式（`deep`）全面检索二甲双胍调控肠道菌群 *Akkermansia muciniphila* 的分子机制文献，挑出最相关的 15 篇。”
+- “核实我综述草稿里的这几条参考文献在 PubMed 上是否真实存在，补齐准确的 PMID 和 DOI。”
+- “把 `~/Documents/nejm-paper.pdf` 翻译成简体中文，开启数学公式优化和全文专名一致性，翻完存到原文件旁边。”
+- “把这份扫描版老文献 `./archive-1998.pdf` 翻译成中文。”
+- “查一下翻译任务 `02a6c6d1-...` 的进度；如果还没跑完先帮我停止退费。”
+
+## 核心特点
+
+- **PubMed 语义与多视角深度检索（`suppr-search-articles`）**
+  - **标准模式（`basic`，默认）**：快速自然语言语义检索 + AI 优选，消耗 `5 + 0.25 × topk` 积分（向上取整；`auto_select: false` 仅收 `5` 积分）。
+  - **深度模式（`deep`）**：自动拆解多视角子查询并行召回与重排，适合复杂机制与综述选题，消耗 `15 + 0.5 × topk` 积分（向上取整，固定启用 AI 优选）。
+  - **统一 `topk` 口径**：`topk`（`1`–`100`，默认 `20`）为候选检索条数上限，经 AI 优选后返回不超过 `topk` 条真实文献。
+- **保版式文档翻译（`suppr-translate`，最高 300MB）**
+  - **原格式输出**：PDF、DOCX、PPTX、XLSX、HTML、TXT 译完仍是原格式，不把整份长文档塞进对话上下文。
+  - **扫描件自动 OCR 与空文件预检**：无文字层扫描版 PDF 自动识别后翻译（`30` 积分/页）；无可翻译文字的文件在扣费前直接拦截（业务码 `9331`）。
+  - **公式优化与专名统一**：支持有文字层 PDF 的 `optimize_math_formula`（`+10` 积分/页，无页数上限）与全文术语统一的 `keep_entity_consistency`；支持 `auto` 源语言识别与最高 **152 种语言**互译。
+  - **取消与异常自动退费**：任务异常或中途调用 `/stop` 停止，预冻结积分自动退回。
+
+## 获取密钥
+
+前往 <https://suppr.wilddata.cn/api-keys> 注册并创建 API 密钥（以 `sk-` 开头）。
+
+将密钥保存到 `~/.config/suppr/.env`，一次配置即可在 Claude Code、Codex、Cursor、Antigravity、WorkBuddy 等所有会话中永久生效，升级或重装技能也不会丢失（[suppr-mcp](https://github.com/WildDataX/suppr-mcp) 读取同一文件）：
 
 ```bash
-# 添加插件源
+# 将 sk-your_key 替换为你的真实密钥
+mkdir -p ~/.config/suppr && (umask 077 && echo 'SUPPR_API_KEY=sk-your_key' > ~/.config/suppr/.env)
+```
+
+优先读取当前环境的 `SUPPR_API_KEY`，未设置时再读取 `~/.config/suppr/.env`——若单个项目需要切换其他密钥，只需在该项目环境导出 `SUPPR_API_KEY` 即可。
+
+## 安装
+
+零第三方依赖，仅使用系统自带的 `curl`。最省事的方式——把这句话直接发给你的 Agent：
+
+> 请按 https://suppr.wilddata.cn/install/skill-install.md 的说明，安装超能文献（Suppr）Skill。
+
+<details open>
+<summary><b>Claude Code</b>（插件市场）</summary>
+
+```text
 /plugin marketplace add WildDataX/suppr-skills
-
-# 安装插件
-/plugin install suppr-skills@WildDataX-suppr-skills
+/plugin install suppr-skills@suppr-skills
 ```
+</details>
 
-### 方式二：通用 Agent Skills 目录安装（Codex / Cursor / Antigravity 等）
-
-将本仓库中的 `skills/suppr-translate` 与 `skills/suppr-search-articles` 复制或软链接到对应 Agent 的技能目录即可自动发现：
+<details>
+<summary><b>Claude Code</b>（手动克隆）</summary>
 
 ```bash
-git clone https://github.com/WildDataX/suppr-skills.git
+git clone https://github.com/WildDataX/suppr-skills.git /tmp/suppr-skills
+mkdir -p ~/.claude/skills
+cp -R /tmp/suppr-skills/skills/suppr-search-articles /tmp/suppr-skills/skills/suppr-translate ~/.claude/skills/
+rm -rf /tmp/suppr-skills
+```
+
+仅在单个项目内启用时，复制到项目根目录的 `.claude/skills/` 即可。
+</details>
+
+<details>
+<summary><b>OpenAI Codex</b></summary>
+
+```bash
+git clone https://github.com/WildDataX/suppr-skills.git /tmp/suppr-skills
 mkdir -p ~/.agents/skills
-cp -R suppr-skills/skills/suppr-translate suppr-skills/skills/suppr-search-articles ~/.agents/skills/
+cp -R /tmp/suppr-skills/skills/suppr-search-articles /tmp/suppr-skills/skills/suppr-translate ~/.agents/skills/
+rm -rf /tmp/suppr-skills
 ```
+</details>
 
-（也可按客户端习惯放入项目级 `.claude/skills/`、`.agents/skills/` 或用户级 `~/.claude/skills/`、`~/.codex/skills/`、`~/.gemini/antigravity/skills/`。）
-
----
-
-## 前置准备：配置 API Key
-
-1. 前往 [超能文献 API 密钥管理页](https://suppr.wilddata.cn/api-keys) 注册并创建 API Key。
-2. 在运行环境中设置环境变量：
+<details>
+<summary><b>CodeBuddy / WorkBuddy</b></summary>
 
 ```bash
-export SUPPR_API_KEY="your_api_key_here"
+git clone https://github.com/WildDataX/suppr-skills.git /tmp/suppr-skills
+mkdir -p ~/.codebuddy/skills
+cp -R /tmp/suppr-skills/skills/suppr-search-articles /tmp/suppr-skills/skills/suppr-translate ~/.codebuddy/skills/
+rm -rf /tmp/suppr-skills
 ```
+</details>
 
----
+<details>
+<summary><b>Antigravity、Cursor、Gemini CLI、OpenCode 等支持 SKILL.md 的客户端</b></summary>
+
+本仓库遵循开放 [Agent Skills](https://agentskills.io) 规范，只需将 `skills/suppr-search-articles` 与 `skills/suppr-translate` 两个目录放入对应客户端扫描的技能目录（如 `~/.gemini/antigravity/skills/`、`~/.cursor/skills/` 或项目级 `.agents/skills/`）即可自动加载。
+</details>
+
+更倾向使用 MCP 协议（如 Claude Desktop、Windsurf、Cherry Studio）？[suppr-mcp](https://github.com/WildDataX/suppr-mcp) 以标准 MCP 工具形式提供完全相同的能力。
 
 ## 技能一览
 
-| 技能名称 | 触发命令 | 核心能力 |
+| 技能目录 | 触发命令 | 作用 |
 | --- | --- | --- |
-| `suppr-translate` | `/suppr-translate` | 多格式保版式文档翻译（PDF 含扫描件 OCR、DOCX、XLSX、PPTX、TXT、HTML），支持数学公式优化、全文专名一致性、进度轮询与取消退费 |
-| `suppr-search-articles` | `/suppr-search-articles` | 基于 PubMed 的中英文自然语言学术文献语义检索，返回 DOI、PMID、摘要、影响因子、被引次数等真实溯源元数据 |
+| [`skills/suppr-search-articles`](skills/suppr-search-articles/SKILL.md) | `/suppr-search-articles` | 中英文自然语言检索 PubMed 学术文献（支持 `basic` / `deep` 模式），返回 PMID、DOI、摘要、期刊与影响因子等真实溯源元数据。 |
+| [`skills/suppr-translate`](skills/suppr-translate/SKILL.md) | `/suppr-translate` | 多格式保版式文档翻译（PDF 含扫描件 OCR、DOCX、XLSX、PPTX、TXT、HTML），支持数学公式优化、全文专名一致性、进度轮询与停止退费。 |
 
----
+## 链接
 
-## 1. 文档翻译（`suppr-translate`）
+- [超能文献官网](https://suppr.wilddata.cn) · [API 积分定价](https://suppr.wilddata.cn/pricing/api-credits) · [接口文档](https://suppr.wilddata.cn/developers)
+- 面向 Agent 的机器可读文档：[llms.txt](https://suppr.wilddata.cn/llms.txt) · [docs.md](https://suppr.wilddata.cn/developers/docs.md) · [OpenAPI 3.0](https://api.suppr.wilddata.cn/v1/openapi.json)
+- 配套生态：[suppr-mcp](https://github.com/WildDataX/suppr-mcp)（MCP 服务） · [suppr-zotero-plugin](https://github.com/WildDataX/suppr-zotero-plugin)（Zotero 插件）
+- 技术支持与合作：`IT@wilddata.cn`
 
-### 支持格式与文件上限
+## 许可证
 
-- **支持格式**：PDF（`.pdf`，含无文字层扫描版 PDF 自动 OCR 识别翻译）、Word（`.docx`）、Excel（`.xlsx`）、PowerPoint（`.pptx`）、纯文本（`.txt`）、网页（`.html`）。
-- **单文件上限**：开放 API 与会员用户最高支持 **300MB**（网页端免费用户上限为 5MB）。
-- **特色开关**：
-  - `optimize_math_formula`：针对有文字层的学术 PDF 优化数学与化学公式排版（无页数上限；扫描版 PDF 自动忽略且不收费）。
-  - `keep_entity_consistency`：尽量统一全文专业术语与专有名词译法。
-  - **预检与退费保护**：不含可翻译文字的文件在扣费前直接拒绝（业务码 `9331`）；中途调用 `stop` 停止或任务异常时预扣积分自动退回。
-- **支持语种**：默认覆盖中、英、日、韩、法、德、西、俄、葡、意、波兰语等常用语种，服务端扩展目录启用后支持最高 **152 种文档语言**（`auto` 自动检测源语言）。
-
-### 对话示例
-
-```text
-请帮我把 ./paper.pdf 翻译成简体中文，开启数学公式优化和全文专名一致性
-```
-
-```text
-查一下翻译任务 02a6c6d1-3f70-4a5a-80bc-971d53a37bb1 的进度，完成后把下载链接给我
-```
-
-```text
-停止翻译任务 02a6c6d1-3f70-4a5a-80bc-971d53a37bb1
-```
-
----
-
-## 2. 学术文献检索（`suppr-search-articles`）
-
-### 核心特点
-
-- 支持直接用**中文或英文自然语言**描述临床问题或跨学科研究方向，无需手写布尔表达式。
-- 单次请求最多返回 `100` 篇文献（`topk` 默认 `20`），支持 `auto_select` 智能筛选高相关文献。
-- 支持 `search_mode` 切换 `"basic"`（标准语义检索，默认）与 `"deep"`（多轮深度检索，适合复杂临床机制与综述课题）。
-- 按需指定 `return_doc_keys` 获取 `title`、`abstract`、`doi`、`pmid`、`pmcid`、`publication`、`pub_year`、`impact_factor`、`cited_by_num`、`authors`、`link` 等结构化字段。
-
-### 对话示例
-
-```text
-帮我检索近三年 GLP-1 受体激动剂在心衰患者中的临床试验论文，返回标题、DOI、PMID、期刊、年份和影响因子
-```
-
----
-
-## 相关链接
-
-- [超能文献官网](https://suppr.wilddata.cn)
-- [开发者与 API 文档中心](https://suppr.wilddata.cn/developers)
-- [官方 MCP 服务（suppr-mcp）](https://github.com/WildDataX/suppr-mcp)
-- [官方 Zotero 插件（suppr-zotero-plugin）](https://github.com/WildDataX/suppr-zotero-plugin)
-- 技术支持：`IT@wilddata.cn`
+[MIT](License) © WildData

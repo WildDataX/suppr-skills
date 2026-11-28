@@ -1,14 +1,14 @@
 {
   "name": "suppr-skills",
   "version": "1.2.0",
-  "description": "超能文献（Suppr）AI 文档翻译与学术文献检索技能集 - Agent Skills for document translation and academic literature search powered by Suppr API",
+  "description": "超能文献（Suppr）学术文献检索与保版式文档翻译技能集 - Agent Skills for natural-language PubMed literature search and layout-preserving document translation",
   "license": "MIT",
   "author": {
     "name": "WildData",
     "email": "IT@wilddata.cn",
     "url": "https://suppr.wilddata.cn"
   },
-  "homepage": "https://suppr.wilddata.cn",
+  "homepage": "https://suppr.wilddata.cn/developers",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WildDataX/suppr-skills.git"
@@ -23,27 +23,28 @@
     "claude-code-skill",
     "codex",
     "cursor",
-    "document-translation",
-    "academic-literature-search",
     "pubmed",
-    "ai-translation",
-    "scientific-translation",
+    "academic-literature-search",
     "paper-search",
     "literature-review",
-    "research-assistant",
-    "academic-research",
-    "pdf-translation",
-    "word-translation",
-    "multilingual-translation",
     "scholarly-search",
     "doi-lookup",
-    "impact-factor"
+    "impact-factor",
+    "document-translation",
+    "pdf-translation",
+    "word-translation",
+    "ai-translation",
+    "scientific-translation",
+    "multilingual-translation",
+    "research-assistant",
+    "academic-research"
   ],
   "engines": {
     "node": ">=18.0.0"
   },
   "files": [
     "skills/",
+    "readme/",
     ".claude-plugin/"
   ]
 }

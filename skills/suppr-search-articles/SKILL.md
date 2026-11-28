@@ -1,67 +1,74 @@
 ---
 name: suppr-search-articles
-description: 超能文献（Suppr）学术文献检索 API。当用户需要用中文或英文自然语言检索学术论文、查找 PubMed 文献、核查真实参考文献或获取 DOI/PMID/影响因子等元数据时激活。
+description: 超能文献（Suppr）PubMed 学术文献语义检索技能。当用户需要用中文或英文自然语言检索学术论文、查找 PubMed 临床试验与综述、核查真实参考文献或获取 PMID/DOI/影响因子等可溯源元数据时激活。
+license: MIT
 ---
 
-# 超能文献（Suppr）学术文献检索 API
+# 超能文献（Suppr）学术文献检索
 
-超能文献（Suppr）提供基于 PubMed 的 AI 语义文献检索服务，支持直接用中文或英文自然语言提问，无需手写复杂的布尔检索式或 MeSH 词表，返回可溯源的真实文献元数据。
+直接用中文或英文研究问题检索 PubMed 生物医学与跨学科文献，无需手写复杂布尔检索式或记忆 MeSH 词表，返回真实可核验的标题、摘要、PMID、DOI、期刊与影响因子——**严禁编造未经接口返回的参考文献**。
 
-- **API 基础地址**：`https://api.suppr.wilddata.cn`
-- **开发者与 API 文档**：https://suppr.wilddata.cn/developers
-- **密钥管理地址**：https://suppr.wilddata.cn/api-keys
-- **认证请求头**：`Authorization: Bearer <your_api_key>`（优先读取环境变量 `SUPPR_API_KEY`）
+## 密钥读取与前置说明
 
-## 何时激活
+API 密钥优先从环境变量 `SUPPR_API_KEY` 读取；若未设置，再读取用户本机配置文件 `${XDG_CONFIG_HOME:-$HOME/.config}/suppr/.env`（与 `suppr-mcp` 共用，重装或升级后持续有效）：
 
-- 用户需要按研究问题检索生物医学或跨学科学术论文
-- 用户希望用中文直接搜索 PubMed 文献
-- 用户需要获取真实存在的论文标题、摘要、DOI、PMID、影响因子、被引次数与作者单位，避免大模型编造参考文献
+```bash
+# 引导用户保存一次即可跨会话生效（将 sk-your_key 替换为真实密钥）
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/suppr"
+mkdir -p "$dir" && (umask 077 && echo 'SUPPR_API_KEY=sk-your_key' > "$dir/.env")
+```
 
-## API 端点
+- 用户创建密钥入口：<https://suppr.wilddata.cn/api-keys>
+- 若环境变量与配置文件均无密钥，先告知用户前往上述页面创建并配置，**绝不猜测或虚构密钥**。
+- **积分消耗说明**：标准模式（`basic`）消耗 `5 + ceil(0.25 * topk)` 积分（`auto_select=false` 时固定 `5` 积分）；深度模式（`deep`）消耗 `15 + ceil(0.5 * topk)` 积分。若用户要求大批量循环检索多个主题，先估算积分消耗并征得同意。
 
-### 语义文献检索
+## API 调用规范
 
 ```http
 POST https://api.suppr.wilddata.cn/v1/docs/semantic_search
 Content-Type: application/json
-Authorization: Bearer <your_api_key>
+Authorization: Bearer <SUPPR_API_KEY>
 ```
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
 | `query` | String | 是 | - | 中文或英文自然语言检索问题 |
-| `topk` | Integer | 否 | `20` | 最大返回条数，范围 `1`–`100` |
-| `return_doc_keys` | String[] | 否 | `[]` | 按需指定返回的文献字段列表（建议显式传入所需字段以节省上下文） |
-| `auto_select` | Boolean | 否 | `true` | 是否由 AI 自动筛选与问题相关性更高的文献 |
-| `search_mode` | String | 否 | `"basic"` | 检索模式：`"basic"`（标准语义检索，默认）或 `"deep"`（多轮深度检索，适合复杂临床问题与跨学科综述） |
+| `topk` | Integer | 否 | `20` | 候选检索条数上限（`1`–`100`），经 AI 优选后返回不超过 `topk` 条相关文献 |
+| `search_mode` | String | 否 | `"basic"` | `"basic"`（标准语义检索，默认）或 `"deep"`（多视角深度检索，适合复杂临床机制与综述课题；网页端专家模式同款规模对应 `topk: 40`） |
+| `auto_select` | Boolean | 否 | `true` | 是否启用 AI 相关性优选（仅 `basic` 可设为 `false`，`deep` 固定启用） |
+| `return_doc_keys` | String[] | 否 | `[]` | 按需指定返回字段（建议显式传入所需字段以节省上下文） |
 
-## `return_doc_keys` 支持字段一览
-
-| 分类 | 可选字段 |
-| --- | --- |
-| 核心内容 | `title`（标题）、`abstract`（摘要）、`snippet`（命中片段）、`link`（PubMed 链接） |
-| 唯一标识符 | `doi`、`pmid`、`pmcid`、`pii`、`elocation_doi`、`elocation_pii` |
-| 期刊与影响力 | `publication`（期刊全称）、`publication_abbr`（期刊缩写）、`publication_nlm_id`、`impact_factor`（影响因子）、`cited_by_num`（被引次数）、`publisher`、`publisher_abbr`、`publisher_location`、`p_issn`、`e_issn`、`l_issn` |
-| 发表时间与卷期 | `pub_year`、`pub_month`、`pub_day`、`pub_season`、`article_pub_year`、`article_pub_month`、`article_pub_day`、`issue_pub_year`、`issue_pub_month`、`issue_pub_day`、`datetime`、`pub_volume`、`pub_issue`、`pub_page`、`pub_start_page`、`pub_end_page`、`pub_model`、`pub_source_str` |
-| 作者、语言与图表 | `authors`（姓名与机构）、`language`、`pub_language`、`i18n_infos`、`figure_ids`、`figure_urls`、`table_ids` |
-
-## 推荐调用范式
+## 推荐执行命令
 
 ```bash
+key="${SUPPR_API_KEY:-}"
+if [ -z "$key" ] && [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/suppr/.env" ]; then
+  key=$(grep -E '^(export[[:space:]]+)?SUPPR_API_KEY=' "${XDG_CONFIG_HOME:-$HOME/.config}/suppr/.env" | tail -n 1 | cut -d= -f2- | sed -e 's/^[[:space:]"'\'']*//' -e 's/[[:space:]"'\'']*$//')
+fi
+
 curl -sS -X POST https://api.suppr.wilddata.cn/v1/docs/semantic_search \
-  -H "Authorization: Bearer $SUPPR_API_KEY" \
+  -H "Authorization: Bearer $key" \
   -H "Content-Type: application/json" \
   -d '{
     "query": "阿尔茨海默病血液生物标志物早期诊断临床研究",
     "topk": 10,
     "search_mode": "basic",
-    "return_doc_keys": ["title", "abstract", "doi", "pmid", "publication", "pub_year", "impact_factor", "cited_by_num", "authors", "link"],
-    "auto_select": true
+    "auto_select": true,
+    "return_doc_keys": ["title", "abstract", "doi", "pmid", "publication", "pub_year", "impact_factor", "cited_by_num", "authors", "link"]
   }'
 ```
 
-## 响应格式与引用纪律
+## `return_doc_keys` 可选字段
+
+| 分类 | 可选字段 |
+| --- | --- |
+| 核心内容 | `title`、`abstract`、`snippet`、`link` |
+| 唯一标识符 | `doi`、`pmid`、`pmcid`、`pii`、`elocation_doi`、`elocation_pii` |
+| 期刊与影响力 | `publication`、`publication_abbr`、`publication_nlm_id`、`impact_factor`、`cited_by_num`、`publisher`、`p_issn`、`e_issn`、`l_issn` |
+| 发表时间与卷期 | `pub_year`、`pub_month`、`pub_day`、`datetime`、`pub_volume`、`pub_issue`、`pub_page`、`pub_source_str` |
+| 作者、语言与图表 | `authors`、`language`、`pub_language`、`figure_ids`、`figure_urls`、`table_ids` |
+
+## 响应解析与引用纪律
 
 ```json
 {
@@ -81,13 +88,12 @@ curl -sS -X POST https://api.suppr.wilddata.cn/v1/docs/semantic_search \
         },
         "search_gateway": "pubmed"
       }
-    ],
-    "consumed_points": 20
+    ]
   },
   "msg": ""
 }
 ```
 
-- `code` 为 `0` 表示成功；非 `0` 时查看 `msg`。
-- 整理综述或回复用户时，仅引用 `search_items[].doc` 中实际返回的 `title`、`doi`、`pmid` 与 `link`，并在正式学术投稿场景提示核对原始文献全文。
-- 接口速率限制：60 次/分钟。
+- `code === 0` 表示成功；非 `0` 时向用户说明 `msg`（如积分不足引导前往 <https://suppr.wilddata.cn/pricing/api-credits>）。
+- 撰写综述或回答时，仅引用 `data.search_items[].doc` 中实际返回的 `title`、`doi`、`pmid` 与 `link`；正式投稿前提醒核对原文全文。
+- 速率限制：`60` 次/分钟。完整机器可读说明见 <https://suppr.wilddata.cn/developers/docs.md>。
